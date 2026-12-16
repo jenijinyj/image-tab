@@ -17,8 +17,7 @@
   --dsc-link:#287dfa;
   --dsc-line:#c9d8ea;
   --dsc-panel:transparent;
-  --dsc-active:#9fc7ff;
-  --dsc-arrow:#9fc7ff;
+  --dsc-active:#9fc7ff;      /* 选中边框 + 小三角共用 */
   --dsc-radius:10px;
   box-sizing:border-box;
   max-width:1160px;          /* 和页面其他模块对齐 */
@@ -102,6 +101,13 @@
 .dsc .dsc__grid .dsc-card.is-active{border-color:var(--dsc-active,#9fc7ff) !important}
 .dsc .dsc__grid .dsc-card--btn{border-color:var(--dsc-line) !important}
 .dsc .dsc__grid .dsc-card__img{border:0 !important;border-radius:0 !important}
+
+/* 胶囊 tab：主 / 副 tab 的边框都用主 tab 的颜色（主 tab 边框与自身底色同色） */
+.dsc .dsc__grid[data-mode="chips"] .dsc-card,
+.dsc .dsc__grid[data-mode="chips"] .dsc-card.is-active{
+  border-width:1px !important;
+  border-color:var(--dsc-chip-on-bg,#0F294D) !important;
+}
 .dsc-card:focus-visible{outline:2px solid var(--dsc-active,#9fc7ff);outline-offset:2px}
 /* 选中卡片底部的小三角，指向下方的内容区 */
 .dsc-card.is-active::after{
@@ -156,10 +162,12 @@
 .dsc__grid[data-mode="chips"] .dsc-card{
   width:auto;max-width:100%;
   aspect-ratio:auto;
-  padding:10px 18px;
+  padding:11px 18px;               /* 边框细了，内边距补 1px 保持外形不变 */
   border-radius:99px;              /* 全圆角，两端连成胶囊 */
+  border-width:1px;
   background:var(--dsc-chip-bg,#EEF3FA);
-  border-color:var(--dsc-chip-bg,#EEF3FA);
+  /* 副 tab 的边框 = 主 tab 的颜色 */
+  border-color:var(--dsc-chip-on-bg,#0F294D);
 }
 .dsc__grid[data-mode="chips"] .dsc-card__clip{
   position:static;inset:auto;
@@ -352,8 +360,22 @@ body{background:#f2f5f9;min-height:100vh}
 .sbg-field input:focus,.sbg-field textarea:focus{
   border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12);
 }
+.sbg-group{
+  margin:18px 0 8px;padding:6px 0 5px;
+  border-bottom:1px solid #e6edf7;
+  font-size:12px;font-weight:800;letter-spacing:.4px;color:#3c5674;
+}
 .sbg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
 .sbg-row--3{grid-template-columns:repeat(3,1fr)}
+.sbg-row--4{grid-template-columns:repeat(4,minmax(0,1fr))}
+/* 一行五列：色块缩小、色号字号收紧，尽量紧凑 */
+.sbg-row--5{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.sbg-row--5 .sbg-field>span{font-size:10px;letter-spacing:0}
+.sbg-row--5 .sbg-color{gap:4px}
+.sbg-row--5 .sbg-color input[type="color"]{width:28px;height:34px;padding:2px;border-radius:7px;flex:none}
+.sbg-row--5 .sbg-hex{padding:7px 6px;font-size:12px}
+@media (max-width:900px){.sbg-row--5{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:760px){.sbg-row--4{grid-template-columns:1fr 1fr}.sbg-row--5{grid-template-columns:1fr 1fr}}
 @media (max-width:620px){.sbg-row--3{grid-template-columns:1fr 1fr}}
 .sbg-row .sbg-field{margin-bottom:0}
 
@@ -482,8 +504,7 @@ const DEFAULT_SECTION = {
     link: "#287DFA",
     line: "#C9D8EA",
     panel: "",
-    active: "#9FC7FF",
-    arrow: "#9FC7FF"
+    active: "#9FC7FF"
   },
   cards: [
     {
@@ -544,7 +565,8 @@ const STORE_KEY = "dsc_tiles_v2";   /* v2：加了区标题，旧键的数据要
 
 function normalize(data){
   const out = clone(data);
-  out.colors = Object.assign({ name: "#FFFFFF", title: "#0F294D", text: "#4A5F7D", link: "#287DFA", line: "#C9D8EA", panel: "", active: "#9FC7FF", arrow: "#9FC7FF", chipBg: "#EEF3FA", chipOnBg: "#0F294D" }, out.colors || {});
+  out.colors = Object.assign({ heading: "#0F294D", name: "#FFFFFF", title: "#0F294D", text: "#4A5F7D", link: "#287DFA", line: "#C9D8EA", panel: "", active: "#9FC7FF", chipBg: "#EEF3FA", chipOnBg: "#0F294D" }, out.colors || {});
+  delete out.colors.arrow;   /* 旧存档里的独立箭头色并入「主 tab 边框色（选中）」 */
   out.title = out.title || "";
   out.subtitle = out.subtitle || "";
   if (out.align !== "center" && out.align !== "right") out.align = "left";
@@ -676,8 +698,10 @@ function applyTheme(src){
   sec.style.setProperty("--dsc-link", v("link", "#287DFA"));
   sec.style.setProperty("--dsc-line", v("line", "#C9D8EA"));
   sec.style.setProperty("--dsc-panel", v("panel", "transparent"));
-  sec.style.setProperty("--dsc-active", v("active", "#9FC7FF"));
-  sec.style.setProperty("--dsc-arrow", v("arrow", "#9FC7FF"));
+  /* 选中边框和小三角共用一个颜色，避免两处不一致 */
+  const active = v("active", "#9FC7FF");
+  sec.style.setProperty("--dsc-active", active);
+  sec.style.setProperty("--dsc-arrow", active);
 }
 
 /* 导出时这个函数会被一起复制出去：静态页里点卡片就换面板内容，默认显示第一张。
@@ -842,26 +866,22 @@ function buildForm(){
         <option value="bottom"${DRAFT.btnTextPos === "bottom" ? " selected" : ""}>贴底（左下）</option>
       </select>
     </label>
-    <div class="sbg-row sbg-row--3">
+    <div class="sbg-group">整体 + TAB 颜色</div>
+    <div class="sbg-row sbg-row--5">
       ${colorField("页面标题色", 'data-c="heading"', c.heading === undefined ? "#0F294D" : c.heading, true)}
-      ${colorField("卡片标题色", 'data-c="name"', c.name, true)}
-      ${colorField("说明文字色", 'data-c="text"', c.text, true)}
+      ${colorField("TAB 标题色", 'data-c="name"', c.name, true)}
+      ${colorField("主 TAB 底色（选中）", 'data-c="chipOnBg"', c.chipOnBg, true)}
+      ${colorField("副 TAB 底色", 'data-c="chipBg"', c.chipBg, true)}
+      ${colorField("带图主 TAB 底色（选中）", 'data-c="active"', c.active, true)}
     </div>
-    <div class="sbg-row sbg-row--3">
-      ${colorField("面板标签色", 'data-c="title"', c.title, true)}
+
+    <div class="sbg-group">面板颜色</div>
+    <div class="sbg-row sbg-row--5">
+      ${colorField("面板标题色", 'data-c="title"', c.title, true)}
+      ${colorField("面板主文字色", 'data-c="text"', c.text, true)}
       ${colorField("链接色", 'data-c="link"', c.link, true)}
       ${colorField("面板描边色", 'data-c="line"', c.line, true)}
-    </div>
-    <div class="sbg-row">
       ${colorField("面板底色", 'data-c="panel"', c.panel, true)}
-      ${colorField("选中边框色", 'data-c="active"', c.active, true)}
-    </div>
-    <div class="sbg-row">
-      ${colorField("箭头颜色", 'data-c="arrow"', c.arrow, true)}
-      ${colorField("副 tab 底色", 'data-c="chipBg"', c.chipBg, true)}
-    </div>
-    <div class="sbg-row">
-      ${colorField("主 tab 底色（选中）", 'data-c="chipOnBg"', c.chipOnBg, true)}
     </div>
     <div id="dscCards"></div>
     <button class="sbg-add" type="button" id="dscAdd">＋ 添加一张卡片</button>
