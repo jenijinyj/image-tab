@@ -1,255 +1,121 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Destination Tiles — Card Section</title>
+<title>Image Slider — 图片滑动组件</title>
 
 <!-- ============================================================
      组件样式（这一段可以原样贴进投放后台）
      ============================================================ -->
-<style id="dsc-component-style">
-.dsc{
-  --dsc-name:#ffffff;        /* 卡片标题压在图片上，默认白字 */
-  --dsc-heading:#0f294d;     /* 页面大标题颜色 */
-  --dsc-title:#0f294d;       /* 面板标签（tab/按钮）文字色 */
-  --dsc-text:#4a5f7d;
-  --dsc-link:#287dfa;
-  --dsc-line:#c9d8ea;
-  --dsc-panel:transparent;
-  --dsc-active:#9fc7ff;      /* 选中边框 + 小三角共用 */
-  --dsc-radius:10px;
-  box-sizing:border-box;
-  max-width:1160px;          /* 和页面其他模块对齐 */
+<style id="il-component-style">
+/* 外层 wrapper：透明时保持原来的样子；填了底色就变成整块 1160 宽的色板 */
+.il-wrap{
+  max-width:1160px;
   margin:0 auto;
-  padding:28px 0 0;           /* 顶部留白；左右由页面本身控制 */
-  background:transparent;
-  color:var(--dsc-title);
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"PingFang SC","Microsoft YaHei",sans-serif;
-  -webkit-font-smoothing:antialiased;
+  padding:20px 0 0;            /* 透明（默认）桌面：只留上 20，左右/下 0 */
+  box-sizing:border-box;
 }
-.dsc *,.dsc *::before,.dsc *::after{box-sizing:border-box}
-
-/* 区标题 / 副标题（留空就不占位） */
-.dsc__head{display:flex;flex-direction:column;gap:8px;margin:0 0 20px;text-align:center}
-.dsc__head[hidden]{display:none}
-.dsc__title{margin:0;font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-.3px;color:var(--dsc-heading)}
-.dsc__sub{margin:0 auto;font-size:15px;line-height:1.6;color:var(--dsc-text);max-width:680px}
-
-/* PC 一行 6 张；不足 6 张时按张数平分整行（data-cols 由脚本给） */
-.dsc__grid{
-  display:grid;
-  grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:10px;
-}
-.dsc__grid[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
-.dsc__grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-.dsc__grid[data-cols="3"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-.dsc__grid[data-cols="4"]{grid-template-columns:repeat(4,minmax(0,1fr))}
-.dsc__grid[data-cols="5"]{grid-template-columns:repeat(5,minmax(0,1fr))}
-@media (max-width:1023px){
-  .dsc__grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-  /* 手机最多 3 列，1–2 张时也平分整行，不留空位 */
-  .dsc__grid[data-cols="1"]{grid-template-columns:minmax(0,1fr)}
-  .dsc__grid[data-cols="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dsc__grid[data-cols="3"],
-  .dsc__grid[data-cols="4"],
-  .dsc__grid[data-cols="5"]{grid-template-columns:repeat(3,minmax(0,1fr))}
-  /* 正好 4 张时：手机端 2×2 四格均分，不留孤零零的一张 */
-  .dsc__grid[data-cols="4"]{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dsc{padding-left:16px;padding-right:16px}   /* 窄屏两侧留白，图块不贴边 */
-  /* 3 列时是多行排列，箭头会指到下一行的图上，所以不显示 */
-  .dsc-card.is-active::after{display:none}
+.il-wrap--bg{
+  padding:30px 16px 16px;      /* 有底色 桌面：上 30 / 左右 16 / 下 16 */
+  border-radius:16px;          /* 容器圆角 桌面 16 */
 }
 
-/* 单张：图片铺满 + 底部渐变 + 左下角标题 */
-.dsc-card{
-  position:relative;
+.il{
+  --il-radius:14px;            /* 图片圆角，改这一个值就行；设 0 即直角 */
   display:block;
-  width:100%;
-  margin:0;
-  padding:0;
-  border:2px solid transparent;
-  border-radius:var(--dsc-radius);
-  overflow:visible;            /* 选中时底部要探出一个小箭头，所以不能裁 */
-  background:transparent;      /* 边框这圈透明，不再透出底色 */
-  cursor:pointer;
-  font-family:inherit;
-  text-align:left;
-  aspect-ratio:6 / 5;
+  max-width:1160px;            /* 宽度上限；实际宽度按图片像素宽度收窄，不拉满 */
+  margin:0 auto;
+  padding:0;                   /* 留白全在 wrapper 上 */
   -webkit-tap-highlight-color:transparent;
-  transition:border-color .18s ease, transform .18s ease;
 }
-/* 图片 / 渐变 / 地名都包在这一层里，由它负责圆角裁切 */
-.dsc-card__clip{
-  position:absolute;inset:0;
-  display:block;
-  border-radius:calc(var(--dsc-radius) - 2px);
-  overflow:hidden;
-  background:#dbe7f7;          /* 图片没加载出来时的占位底色，只铺在图片区里 */
-}
-.dsc-card:hover{transform:translateY(-2px)}
-.dsc-card.is-active{border-color:var(--dsc-active,#9fc7ff);transform:translateY(-2px)}
+/* 标题区：没有标题也没有副标题时整块不输出 */
+.il__head{text-align:center;margin:0 0 18px}
+.il__title{margin:0;font-size:30px;line-height:1.25;font-weight:700;color:#0f294d}
+.il__sub{margin:8px 0 0;font-size:15px;line-height:1.6;color:#4a5f7d}
+.il__sub:first-child{margin-top:0}
 
-/* 投放后台常给 a / 卡片补一条白边（有时带 !important），这里压回透明，
-   只保留选中边框和按钮卡的描边 */
-.dsc .dsc__grid .dsc-card{
-  border-width:2px !important;
-  border-style:solid !important;
-  border-color:transparent !important;
-}
-.dsc .dsc__grid .dsc-card.is-active{border-color:var(--dsc-active,#9fc7ff) !important}
-.dsc .dsc__grid .dsc-card--btn{border-color:var(--dsc-line) !important}
-.dsc .dsc__grid .dsc-card__img{border:0 !important;border-radius:0 !important}
-
-/* 胶囊 tab：主 / 副 tab 的边框都用主 tab 的颜色（主 tab 边框与自身底色同色） */
-.dsc .dsc__grid[data-mode="chips"] .dsc-card,
-.dsc .dsc__grid[data-mode="chips"] .dsc-card.is-active{
-  border-width:1px !important;
-  border-color:var(--dsc-chip-on-bg,#0F294D) !important;
-}
-.dsc-card:focus-visible{outline:2px solid var(--dsc-active,#9fc7ff);outline-offset:2px}
-/* 选中卡片底部的小三角，指向下方的内容区 */
-.dsc-card.is-active::after{
-  content:"";
-  position:absolute;left:50%;bottom:-9px;
-  transform:translateX(-50%);
-  width:0;height:0;
-  border-left:8px solid transparent;
-  border-right:8px solid transparent;
-  border-top:9px solid var(--dsc-arrow,#9fc7ff);
-  filter:drop-shadow(0 1px 1px rgba(15,41,77,.22));
-}
-
-.dsc-card__img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.dsc-card__shade{
-  position:absolute;inset:0;
-  background:linear-gradient(180deg,rgba(3,15,33,0) 52%,rgba(3,15,33,.3) 78%,rgba(3,15,33,.55) 100%);
-}
-.dsc-card__name{
-  position:absolute;left:9px;right:9px;bottom:8px;
-  color:var(--dsc-name);
-  font-size:14px;line-height:1.25;font-weight:700;
-  text-shadow:0 1px 3px rgba(0,0,0,.35);
-}
-/* 没填图片的 tab：显示成按钮（纯文字块），不再占一张空图 */
-.dsc-card--btn{background:#EEF3FA;border-color:var(--dsc-line)}
-.dsc-card--btn .dsc-card__clip{
-  display:flex;align-items:center;justify-content:center;
-  padding:12px;text-align:center;
-  background:transparent;      /* 按钮卡用外层底色，里面不再叠占位色 */
-}
-.dsc-card--btn .dsc-card__name{
-  position:static;left:auto;right:auto;bottom:auto;
-  color:var(--dsc-title);
-  text-shadow:none;
-  font-size:15px;line-height:1.35;
-  word-break:break-word;
-}
-/* 按钮里文字的位置：居中（默认）或贴底（和图片卡的地名一样靠左下） */
-.dsc[data-btnpos="bottom"] .dsc-card--btn .dsc-card__clip{
-  align-items:flex-end;justify-content:flex-start;
-  padding:9px;text-align:left;
-}
-.dsc[data-btnpos="bottom"] .dsc-card--btn .dsc-card__name{font-size:14px;line-height:1.25}
-
-/* 整组都没有图片：变成一排小胶囊按钮——高度贴文字、宽度随文字、圆角放大。
-   主 tab（选中）和副 tab 用两套底色区分，文字色按底色深浅自动取黑/白 */
-.dsc__grid[data-mode="chips"]{
-  display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;
-  justify-content:center;          /* 桌面居中 */
-}
-.dsc__grid[data-mode="chips"] .dsc-card{
-  width:auto;max-width:100%;
-  aspect-ratio:auto;
-  padding:11px 18px;               /* 边框细了，内边距补 1px 保持外形不变 */
-  border-radius:99px;              /* 全圆角，两端连成胶囊 */
-  border-width:1px;
-  background:var(--dsc-chip-bg,#EEF3FA);
-  /* 副 tab 的边框 = 主 tab 的颜色 */
-  border-color:var(--dsc-chip-on-bg,#0F294D);
-}
-.dsc__grid[data-mode="chips"] .dsc-card__clip{
-  position:static;inset:auto;
-  display:block;padding:0;overflow:visible;border-radius:0;
-}
-.dsc__grid[data-mode="chips"] .dsc-card__name{
-  position:static;left:auto;right:auto;bottom:auto;
-  color:var(--dsc-chip-fg,#0F294D);
-  text-shadow:none;
-  font-size:14px;line-height:1.2;font-weight:700;
-  white-space:nowrap;
-}
-.dsc__grid[data-mode="chips"] .dsc-card.is-active{
-  background:var(--dsc-chip-on-bg,#0F294D);
-  border-color:var(--dsc-chip-on-bg,#0F294D);
-}
-.dsc__grid[data-mode="chips"] .dsc-card.is-active .dsc-card__name{
-  color:var(--dsc-chip-on-fg,#FFFFFF);
-}
-/* 胶囊很矮，底部小三角会顶到面板，收起来 */
-.dsc__grid[data-mode="chips"] .dsc-card.is-active::after{display:none}
-/* 手机上胶囊左对齐（写在这里才会盖过上面的居中） */
-@media (max-width:1023px){
-  .dsc__grid[data-mode="chips"]{justify-content:flex-start}
-}
-
-.dsc-card__ph{
-  position:absolute;inset:0;
-  display:flex;align-items:center;justify-content:center;
-  font-size:11px;letter-spacing:.5px;color:#8ea3bd;
-}
-
-/* 网格下方的面板：一直显示目的地介绍，默认是第一张；点别的卡就换内容 */
-.dsc__panel{
+/* 轮播容器：高度由脚本按当前这张图同步，不同高度的图也能贴住 */
+.il__slider{position:relative}
+.il__viewport{
   position:relative;
-  margin-top:16px;
-  padding:22px 24px;
+  overflow:hidden;
+  border-radius:var(--il-radius);
+  background:#eef3fa;
+  transition:height .32s ease;
+}
+/* 切换那一刻要立刻改高度，不能跟着过渡走，否则会露出底色 */
+.il__viewport.is-jump{transition:none}
+.il__track{
   display:flex;
-  flex-direction:column;
-  gap:6px;
   align-items:flex-start;
-  text-align:left;
-  border:1px solid var(--dsc-line);
-  border-radius:var(--dsc-radius);
-  background:var(--dsc-panel);
+  transition:transform .5s cubic-bezier(.33,.12,.25,1);
+  will-change:transform;
 }
-.dsc__panel[hidden]{display:none}
-/* 文字对齐：左 / 中 / 右（编辑器里切） */
-.dsc[data-align="center"] .dsc__panel{align-items:center;text-align:center}
-.dsc[data-align="right"]  .dsc__panel{align-items:flex-end;text-align:right}
+/* 从最后一张跳回第一张时用这个类把过渡关掉，做到无缝循环 */
+.il__track.is-jump{transition:none}
 
-.dsc__detail{width:100%}
-.dsc__detail[hidden]{display:none}
-.dsc__detail-tag{
-  display:inline-block;margin-bottom:6px;
-  font-size:11px;line-height:1.6;font-weight:700;letter-spacing:.5px;
-  text-transform:uppercase;color:var(--dsc-text);opacity:.75;
-}
-.dsc__detail-title{margin:0 0 6px;font-size:18px;line-height:1.3;font-weight:700;color:var(--dsc-title)}
-.dsc__detail-text{margin:0;font-size:14px;line-height:1.65;color:var(--dsc-text);max-width:820px}
-.dsc[data-align="center"] .dsc__detail-text{margin-left:auto;margin-right:auto}
-.dsc[data-align="right"]  .dsc__detail-text{margin-left:auto;margin-right:0}
-.dsc__cta{
-  display:inline-flex;align-items:center;gap:5px;
-  margin-top:12px;
-  font-size:14px;font-weight:600;
-  color:var(--dsc-link);
+.il__slide{
+  flex:0 0 100%;
+  display:block;
+  position:relative;
+  line-height:0;
   text-decoration:none;
+  color:inherit;
 }
-.dsc__cta svg{width:14px;height:14px;flex:none;transition:transform .2s ease}
-.dsc__cta:hover{text-decoration:underline}
-.dsc__cta:hover svg{transform:translateX(3px)}
+.il__slide:not([href]){cursor:default}
+/* 图片不设固定尺寸：宽度铺满容器，高度完全按图片自己的比例 */
+.il img{display:block;width:100%;height:auto;border:0}
+.il__slide[href]:hover img{opacity:.97}
 
-/* 手机：一行 3 张，卡片接近正方形，字号收一点 */
-@media (max-width:560px){
-  .dsc-card{aspect-ratio:1 / 1}
-  .dsc-card__name{left:7px;right:7px;bottom:6px;font-size:12px;line-height:1.2}
-  .dsc__panel{padding:18px 16px}
-  .dsc__title{font-size:23px}
-  .dsc__sub{font-size:14px}
-  .dsc__detail-title{font-size:16px}
-  .dsc__detail-text{font-size:13px}
+/* 手机图默认隐藏；这张图配了手机图且窄屏时才切换
+   （选择器比 .il img 更具体，否则 display:block 会盖过 none） */
+.il .il__mb{display:none}
+
+/* 左右箭头（只有一张图时不输出） */
+.il__nav{
+  position:absolute;top:50%;transform:translateY(-50%);
+  width:44px;height:44px;padding:0;border:0;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:rgba(15,41,77,.42);color:#fff;cursor:pointer;z-index:3;
+  -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);
+  transition:background .2s ease,opacity .2s ease;
+}
+.il__nav:hover{background:rgba(15,41,77,.64)}
+.il__nav--prev{left:14px}
+.il__nav--next{right:14px}
+.il__nav svg{width:20px;height:20px;display:block}
+
+/* 圆点 */
+.il__dots{
+  position:absolute;left:50%;bottom:14px;transform:translateX(-50%);
+  display:flex;gap:6px;padding:5px 9px;border-radius:999px;
+  background:rgba(15,26,46,.3);z-index:3;line-height:0;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+}
+.il__dot{
+  width:20px;height:3px;padding:0;border:0;border-radius:2px;
+  background:rgba(255,255,255,.6);cursor:pointer;
+  transition:background .2s ease,transform .2s ease;
+}
+.il__dot.is-active{background:#fff}
+.il__dot:hover{transform:scaleY(2)}
+
+/* 手机/窄屏：切到手机图，上 16 / 左右 12；箭头保留（小一号），手指滑也照常可用 */
+@media (max-width:1023px){
+  .il-wrap{padding:16px 0 0}          /* 透明：手机 上 16，左右/下 0（外侧 12 由页面给） */
+  .il-wrap--bg{padding:20px 12px 12px;border-radius:12px}   /* 有底色 手机：上 20 / 左右 12 / 下 12 / 圆角 12 */
+  .il__head{margin:0 0 14px}
+  .il__title{font-size:22px}
+  .il__sub{font-size:13.5px;margin-top:6px}
+  .il__slide--split .il__pc{display:none}
+  .il__slide--split .il__mb{display:block}
+  .il__nav{width:36px;height:36px}
+  .il__nav--prev{left:10px}
+  .il__nav--next{right:10px}
+  .il__nav svg{width:16px;height:16px}
+  .il__dots{bottom:10px;gap:5px;padding:4px 7px}
+  .il__dot{width:16px}
 }
 </style>
 
@@ -258,821 +124,909 @@
      ============================================================ -->
 <style>
 html,body{margin:0;padding:0}
-body{background:#f2f5f9;min-height:100vh}
-.dsc-stage{padding:8px 0 48px}
+body{background:#f2f5f9;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+.il-stage{padding:28px 16px 48px}
 
-/* 编辑按钮 */
 .sbg-edit-btn{
   position:fixed;right:22px;bottom:22px;z-index:60;
   display:inline-flex;align-items:center;gap:8px;
   padding:11px 18px;border:0;border-radius:999px;
-  background:#0f294d;color:#fff;
-  font-size:13px;font-weight:600;font-family:inherit;
+  background:#0f294d;color:#fff;font-size:13px;font-weight:600;font-family:inherit;
   cursor:pointer;box-shadow:0 8px 22px rgba(15,41,77,.28);
   transition:transform .18s ease, box-shadow .18s ease;
 }
 .sbg-edit-btn:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(15,41,77,.34)}
 
-/* 编辑面板 */
-.sbg-editor{
-  position:fixed;inset:0;z-index:70;
-  display:flex;align-items:center;justify-content:center;
-  padding:24px;
-  background:rgba(12,26,46,.55);
-}
+.sbg-editor{position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(12,26,46,.55)}
 .sbg-editor[hidden]{display:none}
 .sbg-editor *,.sbg-editor *::before,.sbg-editor *::after{box-sizing:border-box}
-.sbg-editor__box{
-  width:min(760px,100%);height:min(820px,90vh);
-  display:flex;flex-direction:column;
-  background:#fff;border-radius:16px;overflow:hidden;
-  box-shadow:0 24px 60px rgba(9,22,40,.35);
-}
-.sbg-editor__bar{
-  display:flex;align-items:center;gap:12px;
-  padding:14px 18px;border-bottom:1px solid #e8eef6;
-}
+.sbg-editor__box{width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px rgba(9,22,40,.35)}
+.sbg-editor__bar{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #e8eef6}
 .sbg-editor__bar strong{font-size:14px;color:#0f294d;white-space:nowrap}
 .sbg-editor__hint{font-size:12px;color:#7c8ea8;flex:1;line-height:1.4}
-.sbg-editor__saved{
-  font-size:12px;font-weight:600;color:#2e9e5b;white-space:nowrap;
-  opacity:0;transition:opacity .2s ease;
-}
+.sbg-editor__saved{font-size:12px;font-weight:600;color:#2e9e5b;white-space:nowrap;opacity:0;transition:opacity .2s ease}
 .sbg-editor__saved.on{opacity:1}
 .sbg-editor__saved.bad{color:#c62828}
-.sbg-clearall{
-  border:1px solid #e8d5d5;border-radius:8px;background:#fff;color:#b23b3b;
-  font-size:12px;font-weight:600;font-family:inherit;line-height:1;
-  padding:7px 11px;cursor:pointer;white-space:nowrap;
-}
+.sbg-clearall{border:1px solid #e8d5d5;border-radius:8px;background:#fff;color:#b23b3b;font-size:12px;font-weight:600;font-family:inherit;line-height:1;padding:7px 11px;cursor:pointer;white-space:nowrap}
 .sbg-clearall:hover{background:#fff1f1;border-color:#f3c2c2;color:#c62828}
-.sbg-editor__close{
-  border:0;background:#f1f5fa;color:#5b7291;
-  width:30px;height:30px;border-radius:8px;cursor:pointer;
-  font-size:15px;line-height:1;font-family:inherit;
-}
+.sbg-editor__close{border:0;background:#f1f5fa;color:#5b7291;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:15px;line-height:1;font-family:inherit}
 .sbg-editor__close:hover{background:#e6edf7;color:#0f294d}
+.sbg-editor__scroll{flex:1;overflow:auto;padding:16px 18px 8px;background:#fbfcfe}
 
-.sbg-editor__scroll{flex:1;overflow:auto;padding:16px 18px 4px;background:#fbfcfe}
-
-/* 表单 */
 .sbg-field{display:flex;flex-direction:column;gap:5px;margin-bottom:12px}
-.sbg-field__head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sbg-clear{
-  border:1px solid #e0e8f2;border-radius:7px;background:#fff;color:#7c8ea8;
-  font-size:11px;font-weight:600;font-family:inherit;line-height:1;
-  padding:4px 8px;cursor:pointer;
+.sbg-field > span{font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:#7c8ea8}
+.sbg-field input{
+  width:100%;border:1px solid #dde6f2;border-radius:9px;padding:9px 11px;
+  font:13px/1.5 inherit;color:#1d3557;background:#fff;outline:none;
 }
-.sbg-clear:hover{background:#fff1f1;border-color:#f3c2c2;color:#c62828}
-.sbg-field > span{
-  font-size:11px;font-weight:700;letter-spacing:.4px;
-  text-transform:uppercase;color:#7c8ea8;
-}
-.sbg-field input,.sbg-field textarea{
-  width:100%;border:1px solid #dde6f2;border-radius:9px;
-  padding:9px 11px;
-  font:13px/1.5 inherit;color:#1d3557;background:#fff;
-  outline:none;resize:vertical;
-}
-.sbg-field select{
-  width:100%;border:1px solid #dde6f2;border-radius:9px;
-  padding:9px 11px;font:13px/1.5 inherit;color:#1d3557;background:#fff;
-  outline:none;cursor:pointer;
-}
-.sbg-field select:focus{border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12)}
-.sbg-color{display:flex;gap:6px;align-items:center}
-.sbg-color input[type="color"]{
-  width:38px;height:38px;flex:none;
-  padding:3px;border:1px solid #dde6f2;border-radius:9px;
-  background:#fff;cursor:pointer;
-}
-.sbg-color input[type="color"]:focus{border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12)}
-.sbg-color .sbg-hex{
-  flex:1;min-width:0;width:auto;
-  border:1px solid #dde6f2;border-radius:9px;padding:9px 10px;
-  font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-  letter-spacing:.6px;text-transform:uppercase;
-  color:#1d3557;background:#fff;outline:none;
-}
-.sbg-color .sbg-hex::placeholder{letter-spacing:0;text-transform:none;color:#a9b8cc}
-.sbg-color .sbg-hex:focus{border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12)}
+.sbg-field input:focus{border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12)}
+.sbg-field input[type="color"]{height:34px;padding:2px 3px;cursor:pointer}
+.sbg-colors{display:flex;gap:12px}
+.sbg-colors .sbg-field{flex:1;min-width:0}
+.sbg-color2{display:flex;gap:6px;align-items:center}
+.sbg-color2 input[type="color"]{width:42px;height:34px;padding:2px 3px;border:1px solid #dde6f2;border-radius:9px;cursor:pointer;flex:none}
+.sbg-color2 input[type="text"]{flex:1;min-width:0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
 .sbg-hint{font-size:11px;color:#9aabc1;margin-top:2px}
-.sbg-field input:focus,.sbg-field textarea:focus{
-  border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12);
-}
-.sbg-group{
-  margin:18px 0 8px;padding:6px 0 5px;
-  border-bottom:1px solid #e6edf7;
-  font-size:12px;font-weight:800;letter-spacing:.4px;color:#3c5674;
-}
-.sbg-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.sbg-row--3{grid-template-columns:repeat(3,1fr)}
-.sbg-row--4{grid-template-columns:repeat(4,minmax(0,1fr))}
-/* 一行五列：色块缩小、色号字号收紧，尽量紧凑 */
-.sbg-row--5{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.sbg-row--5 .sbg-field>span{font-size:10px;letter-spacing:0}
-.sbg-row--5 .sbg-color{gap:4px}
-.sbg-row--5 .sbg-color input[type="color"]{width:28px;height:34px;padding:2px;border-radius:7px;flex:none}
-.sbg-row--5 .sbg-hex{padding:7px 6px;font-size:12px}
-@media (max-width:900px){.sbg-row--5{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:760px){.sbg-row--4{grid-template-columns:1fr 1fr}.sbg-row--5{grid-template-columns:1fr 1fr}}
-@media (max-width:620px){.sbg-row--3{grid-template-columns:1fr 1fr}}
-.sbg-row .sbg-field{margin-bottom:0}
+.sbg-check{display:flex;align-items:center;gap:8px;font-size:13px;color:#31465f;margin:0 0 14px}
+.sbg-check input{width:16px;height:16px;margin:0}
 
-/* 单张卡片编辑块 */
-.sbg-carditem{
-  border:1px solid #cfdff1;border-radius:12px;
-  background:#fff;margin-bottom:18px;overflow:hidden;
-  box-shadow:0 1px 5px rgba(15,41,77,.08);
-  padding:0 14px 2px;
-}
-.sbg-carditem__head{
-  display:flex;align-items:center;justify-content:space-between;
-  margin:0 -14px 12px;padding:9px 14px;
-  background:#eaf2fc;border-bottom:1px solid #d7e5f5;
-}
-.sbg-carditem__head b{font-size:13px;color:#0f294d;letter-spacing:.2px}
-.sbg-carditem__head .tools{display:flex;gap:6px}
-.tools button{
-  border:1px solid #e0e8f2;background:#fff;border-radius:7px;
-  padding:3px 8px;font-size:12px;color:#5b7291;
-  cursor:pointer;font-family:inherit;
-}
-.tools button:hover{background:#f4f8fd}
-.tools button:disabled{opacity:.35;cursor:default}
-.tools button.danger:hover{background:#fff1f1;border-color:#f3c2c2;color:#c62828}
+/* 分组标题 */
+.sbg-group{display:flex;align-items:center;gap:10px;margin:22px 0 10px;font-size:12px;font-weight:700;color:#0f294d}
+.sbg-group:first-child{margin-top:2px}
+.sbg-group::after{content:"";flex:1;height:1px;background:#e8eef6}
 
-.sbg-add{
-  width:100%;padding:11px;margin-bottom:14px;
-  border:1px dashed #c7d8ec;border-radius:11px;background:#fff;
-  color:#287dfa;font-size:13px;font-weight:700;
-  cursor:pointer;font-family:inherit;
-}
-.sbg-add:hover{background:#f5f9ff;border-color:#9dc0ea}
+/* 单张图片的编辑卡 */
+.sbg-item{border:1px solid #e3ebf6;border-radius:12px;background:#fff;margin:0 0 10px}
+.sbg-item__bar{display:flex;align-items:center;gap:6px;padding:6px 8px 6px 12px;background:#f5f9fe;border-bottom:1px solid #eef3fa;border-radius:12px 12px 0 0}
+.sbg-item__no{font-size:11px;font-weight:700;color:#5b7291;letter-spacing:.3px}
+.sbg-item__bar .spacer{flex:1}
+.sbg-mini{width:24px;height:24px;padding:0;border:1px solid #dde6f2;background:#fff;color:#5b7291;border-radius:6px;font-size:12px;line-height:1;cursor:pointer;font-family:inherit}
+.sbg-mini:hover{background:#eef4fd;color:#0f294d}
+.sbg-mini.danger:hover{background:#fdecec;border-color:#f3c4c4;color:#c62828}
+.sbg-item__body{padding:10px 10px 0}
+.sbg-row{display:flex;gap:8px;flex-wrap:wrap}
+.sbg-row .sbg-field{flex:1 1 210px;min-width:0}
+.sbg-item .sbg-field{margin-bottom:8px}
+.sbg-item .sbg-field input{padding:7px 9px;font-size:12.5px}
 
-.sbg-editor__actions{
-  display:flex;gap:10px;align-items:center;
-  padding:12px 18px;border-top:1px solid #e8eef6;background:#fff;
-}
-.sbg-editor__actions button{
-  padding:9px 18px;border-radius:9px;border:1px solid #d9e3f0;
-  background:#fff;color:#31465f;font-size:13px;font-weight:600;
-  font-family:inherit;cursor:pointer;
-}
+.sbg-add{width:100%;padding:9px;border:1px dashed #c8d8ec;border-radius:9px;background:#fbfdff;color:#3c6ea8;font-size:12.5px;font-weight:600;font-family:inherit;cursor:pointer;margin:0 0 4px}
+.sbg-add:hover{background:#f2f8ff;border-color:#a9c6e6}
+
+.sbg-batch{margin:12px 0 0}
+.sbg-batch summary{font-size:11.5px;font-weight:700;color:#7c8ea8;cursor:pointer;letter-spacing:.3px}
+.sbg-batch__body{padding:10px 0 0}
+.sbg-batch textarea{width:100%;border:1px solid #dde6f2;border-radius:9px;padding:8px 10px;font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;color:#1d3557;background:#fff;resize:vertical;outline:none}
+.sbg-batch textarea:focus{border-color:#8ab4f8;box-shadow:0 0 0 3px rgba(40,125,250,.12)}
+.sbg-batch__body .sbg-hint{margin:6px 0 8px}
+
+.sbg-editor__actions{display:flex;gap:10px;align-items:center;padding:12px 18px;border-top:1px solid #e8eef6;background:#fff}
+.sbg-editor__actions button{padding:9px 18px;border-radius:9px;border:1px solid #d9e3f0;background:#fff;color:#31465f;font-size:13px;font-weight:600;font-family:inherit;cursor:pointer}
 .sbg-editor__actions button:hover{background:#f5f9ff;border-color:#c3d6ee}
 .sbg-editor__actions button.primary{background:#287dfa;border-color:#287dfa;color:#fff}
 .sbg-editor__actions button.primary:hover{background:#1a6fe0;border-color:#1a6fe0}
 .sbg-editor__actions .spacer{flex:1}
 
-.sbg-toast{
-  position:fixed;left:50%;bottom:36px;transform:translate(-50%,12px);
-  z-index:80;padding:10px 20px;border-radius:10px;
-  background:#0f294d;color:#fff;font-size:13px;font-weight:600;
-  opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease;
-}
+.sbg-toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,12px);z-index:80;padding:10px 20px;border-radius:10px;background:#0f294d;color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s ease, transform .2s ease}
 .sbg-toast.show{opacity:1;transform:translate(-50%,0)}
 </style>
 </head>
 
 <body>
 
-<div class="dsc-stage">
-
-<!-- 组件本体 -->
-<section class="dsc" id="dscSection">
-  <div class="dsc__head" id="dscHead">
-    <h2 class="dsc__title" id="dscTitle"></h2>
-    <p class="dsc__sub" id="dscSub"></p>
-  </div>
-  <div class="dsc__grid" id="dscGrid"></div>
-
-  <div class="dsc__panel" id="dscPanel"></div>
-</section>
-
+<div class="il-stage">
+  <section id="ilSection"></section>
 </div>
 
-<!-- 编辑按钮 + 面板 -->
-<button class="sbg-edit-btn" id="dscEditBtn" type="button">✎ 编辑内容</button>
+<button class="sbg-edit-btn" id="ilEditBtn" type="button">✎ 编辑内容</button>
 
-<div class="sbg-editor" id="dscEditor" hidden>
+<div class="sbg-editor" id="ilEditor" hidden>
   <div class="sbg-editor__box">
     <div class="sbg-editor__bar">
-      <strong>内容编辑</strong>
-      <span class="sbg-editor__hint">改动会自动保存，刷新、关掉都不会丢</span>
-      <span class="sbg-editor__saved" id="dscSaved"></span>
-      <button class="sbg-clearall" id="dscClearAll" type="button">✕ 清空全部内容</button>
-      <button class="sbg-editor__close" id="dscCloseEd" type="button">✕</button>
+      <strong>图片滑动</strong>
+      <span class="sbg-editor__hint">改动会自动保存，刷新不会丢</span>
+      <span class="sbg-editor__saved" id="ilSaved"></span>
+      <button class="sbg-clearall" id="ilClearAll" type="button">✕ 清空全部内容</button>
+      <button class="sbg-editor__close" id="ilCloseEd" type="button">✕</button>
     </div>
-    <div class="sbg-editor__scroll" id="dscForm"></div>
+    <div class="sbg-editor__scroll" id="ilForm"></div>
     <div class="sbg-editor__actions">
-      <button class="primary" id="dscApply" type="button">保存并预览</button>
-      <button id="dscCopy" type="button">复制静态 HTML</button>
+      <button class="primary" id="ilApply" type="button">保存并预览</button>
+      <button id="ilCopy" type="button">复制静态 HTML</button>
+      <button id="ilJson" type="button">复制图片 JSON</button>
       <span class="spacer"></span>
-      <button id="dscReset" type="button">恢复默认</button>
+      <button id="ilReset" type="button">恢复默认</button>
     </div>
   </div>
 </div>
 
-<div class="sbg-toast" id="dscToast"></div>
+<div class="sbg-toast" id="ilToast"></div>
 
 <script>
 /* ============================================================
-   1. 内容数据 —— 代码改法：只改这一块
+   1. 内容数据
    ------------------------------------------------------------
-   title / subtitle      : 区块大标题 / 副标题（留空则不占位）
-   align                 : 面板文字对齐 left / center / right
-   btnTextPos            : 无图按钮里的文字位置 center 居中 / bottom 贴底
-   colors                : 页面标题色 / 卡片标题色 / 说明文字色 / 面板标签色 / 链接 / 描边 / 面板底色 …
-   cards[]               : 每个目的地
-     tag      : 点开后显示在介绍上方的小标签（如 Heilongjiang，留空则隐藏）
-     name     : 卡片标题（图片卡压在左下角；无图时就是按钮上的标题）
-     image    : 图片地址
-     text     : 点开后显示在面板里的介绍
-     link     : 点开后链接按钮的跳转地址（留空则不显示按钮）
-     linkText : 按钮文案
+   与投放后台 photos-text 的 imageItemsInfo 一一对应：
+   items[] 每项
+     pcImg  : PC 图地址（1160 宽）
+     mbImg  : 手机图地址（750 宽，留空 = 手机也用 PC 图）
+     href   : 这张图的 PC 跳转链接
+     mbHref : 这张图的手机跳转链接（留空 = 用 PC 链接）
+     alt    : 图片替代文字
+   整个组件支持自动轮播、无限循环、箭头/圆点/手机滑动。
    ============================================================ */
-const DEFAULT_SECTION = {
-  title: "Feature Destination: Harbin & Northeast China",
-  subtitle: "Harbin Ice-Snow World with Disney",
-  align: "left",
-  btnTextPos: "center",     /* 无图按钮里文字的位置：center 居中 / bottom 贴底 */
-  colors: {
-    heading: "#0F294D",
-    name: "#FFFFFF",
-    title: "#0F294D",
-    text: "#4A5F7D",
-    link: "#287DFA",
-    line: "#C9D8EA",
-    panel: "",
-    active: "#9FC7FF"
-  },
-  cards: [
-    {
-      tag: "Heilongjiang",
-      name: "Harbin City",
-      image: "",
-      text: "Harbin is northeast China's winter capital, famous for the Ice and Snow Festival that turns the city into a glowing city of ice each January. Beyond the sculptures, wander Central Street's European-style facades, visit Saint Sophia Cathedral, and warm up over a bowl of hot dumplings.",
-      link: "https://sg.trip.com/travel-guide/destination/Harbin-151/",
-      linkText: "More about Harbin"
-    },
-    {
-      tag: "Heilongjiang",
-      name: "Xuexiang (China Snow Town)",
-      image: "",
-      text: "Tucked into the forests of Hailin in Heilongjiang, Xuexiang is China's most photographed winter village. From November to March, heavy snow blankets wooden rooftops into plump \"snow mushrooms,\" and red lanterns glow along the lanes after dark. Small, remote and almost unreal—the classic picture of a northern Chinese winter.",
-      link: "https://sg.trip.com/travel-guide/destination/xuexiang-national-forest-park-1445063/",
-      linkText: "More about Xuexiang"
-    },
-    {
-      tag: "Heilongjiang",
-      name: "Yabuli",
-      image: "",
-      text: "Yabuli is China's largest ski destination, set in the forested hills of Shangzhi about three hours from Harbin. Long groomed runs, reliable snow and a purpose-built resort village have made it the country's training ground for Olympic hopefuls. Best for confident skiers who want big-mountain terrain without leaving China.",
-      link: "https://sg.trip.com/travel-guide/destination/yabuli-ski-resort-815/",
-      linkText: "More about Yabuli"
-    },
-    {
-      tag: "Jilin",
-      name: "Changbai Mountain",
-      image: "",
-      text: "Changbai Mountain, on the border with North Korea, is named for the \"ever-white\" snow that caps it most of the year. At its centre is Heaven Lake, a vast volcanic crater lake that appears through the clouds, ringed by hot springs, frozen waterfalls and primeval pine forest. Winter brings rime-coated trees and quiet slopes.",
-      link: "https://sg.trip.com/travel-guide/destination/changbai-mountain-268/",
-      linkText: "More about Changbai Mountain"
-    },
-    {
-      tag: "Jilin",
-      name: "Yanji",
-      image: "",
-      text: "Yanji, capital of the Yanbian Korean Autonomous Prefecture, feels closer to Seoul than to Beijing. Bilingual street signs, Korean-Chinese barbecue, cold buckwheat noodles and a lively café culture fill the downtown. It makes a natural base for exploring Changbai Mountain and the region's Korean heritage.",
-      link: "https://sg.trip.com/travel-guide/destination/yanji-475/",
-      linkText: "More about Yanji"
-    },
-    {
-      tag: "Liaoning",
-      name: "Shenyang",
-      image: "",
-      text: "Shenyang, capital of Liaoning, was the Qing dynasty's first capital before Beijing. The UNESCO-listed Mukden Palace, the Zhang Family Mansion and the 9.18 Historical Museum trace that layered history, while the city's industrial districts have turned into design hubs and craft-beer bars. A good first stop for travellers entering the northeast.",
-      link: "https://sg.trip.com/travel-guide/destination/shenyang-155/",
-      linkText: "More about Shenyang"
-    }
+const DEFAULT_DATA = {
+  title: "",
+  sub: "",
+  titleColor: "#0f294d",
+  subColor: "#4a5f7d",
+  wrapBg: "",                  /* 外层底色；留空 = 透明（保持原样） */
+  autoplay: true,
+  interval: "4",
+  newTab: true,
+  items: [
+    { pcImg: "", mbImg: "", href: "", mbHref: "", alt: "" }
   ]
 };
 
-/* ============================================================
-   2. 渲染（一般不用改）
-   ============================================================ */
-const STORE_KEY = "dsc_tiles_v2";   /* v2：加了区标题，旧键的数据要补标题再搬过来 */
-
-function normalize(data){
-  const out = clone(data);
-  out.colors = Object.assign({ heading: "#0F294D", name: "#FFFFFF", title: "#0F294D", text: "#4A5F7D", link: "#287DFA", line: "#C9D8EA", panel: "", active: "#9FC7FF", chipBg: "#EEF3FA", chipOnBg: "#0F294D" }, out.colors || {});
-  delete out.colors.arrow;   /* 旧存档里的独立箭头色并入「主 tab 边框色（选中）」 */
-  out.title = out.title || "";
-  out.subtitle = out.subtitle || "";
-  if (out.align !== "center" && out.align !== "right") out.align = "left";
-  out.btnTextPos = out.btnTextPos === "bottom" ? "bottom" : "center";
-  out.cards = (out.cards || []).map((c) => Object.assign(
-    { tag: "", name: "", image: "", text: "", link: "", linkText: "See packages" }, c
-  ));
-  return out;
-}
-
-function readStore(key){
-  try{
-    const raw = localStorage.getItem(key);
-    if(!raw) return null;
-    const o = JSON.parse(raw);
-    const data = (o && o.data) ? o.data : o;
-    return (data && Array.isArray(data.cards)) ? normalize(data) : null;
-  }catch(e){ return null; }
-}
-/* 只认自己的存档：默认内容已经是你实际要用的文案，
-   再从别的工具搬数据反而会把标题之类的字段覆盖空 */
-function loadSaved(){
-  return readStore(STORE_KEY);
-}
-function showSavedTime(ok){
-  const el = $("dscSaved");
-  if(!el) return;
-  const d = new Date();
-  el.textContent = ok
-    ? "已保存 " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0")
-    : "浏览器没允许保存";
-  el.classList.toggle("bad", !ok);
-  el.classList.add("on");
-}
-function saveData(obj){
-  let ok = false;
-  try{
-    localStorage.setItem(STORE_KEY, JSON.stringify({ at: Date.now(), data: obj }));
-    ok = true;
-  }catch(e){}
-  showSavedTime(ok);
-}
-function clearLocal(){
-  try{
-    localStorage.removeItem(STORE_KEY);
-    localStorage.removeItem("dsc_tiles_v1");   // 早期没有标题的那版存档，一并清掉
-  }catch(e){}
-}
-let saveTimer = null;
-function queueSave(){
-  clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { if (DRAFT) saveData(DRAFT); }, 400);
-}
-
-let SECTION = loadSaved() || clone(DEFAULT_SECTION);
-let DRAFT = null;
+const STORE_KEY = "img_link_v2";
+const OLD_KEY = "img_link_v1";
 
 function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function $(id){ return document.getElementById(id); }
-
 function esc(v){
   return String(v == null ? "" : v).replace(/[&<>"']/g, (m) => (
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]
   ));
 }
+function str(v){ return String(v == null ? "" : v).trim(); }
+function newId(){ return "il_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-/* 卡片（按钮）：图片 + 渐变 + 地名 */
-function cardHTML(c, i){
-  const img = String(c.image || "").trim();
-  /* 没填图片就只出文字：整块做成按钮样式，不显示空的图片占位 */
-  if (!img){
-    return `<button class="dsc-card dsc-card--btn" type="button" data-i="${i}" aria-pressed="false">
-        <span class="dsc-card__clip">
-          <span class="dsc-card__name">${esc(c.name)}</span>
-        </span>
-      </button>`;
+function normalizeItem(it){
+  it = it || {};
+  return {
+    id: str(it.id) || newId(),
+    pcImg: str(it.pcImg),
+    mbImg: str(it.mbImg),
+    href: str(it.href),
+    mbHref: str(it.mbHref),
+    alt: str(it.alt)
+  };
+}
+
+function normalize(d){
+  const o = Object.assign(clone(DEFAULT_DATA), d || {});
+  ["title","sub"].forEach((k) => { o[k] = str(o[k]); });
+  /* 颜色只收 #rrggbb，填错就回到默认 */
+  ["titleColor","subColor"].forEach((k) => {
+    const v = str(o[k]);
+    o[k] = /^#[0-9a-f]{6}$/i.test(v) ? v : DEFAULT_DATA[k];
+  });
+  /* 外层底色允许留空（透明），填了必须是 #rrggbb */
+  {
+    const v = str(o.wrapBg);
+    o.wrapBg = /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : "";
   }
-  return `<button class="dsc-card" type="button" data-i="${i}" aria-pressed="false">
-        <span class="dsc-card__clip">
-          <img class="dsc-card__img" src="${esc(img)}" alt="${esc(c.name)}">
-          <span class="dsc-card__shade"></span>
-          <span class="dsc-card__name">${esc(c.name)}</span>
-        </span>
-      </button>`;
+  o.autoplay = !!o.autoplay;
+  o.newTab = !!o.newTab;
+  o.interval = str(o.interval) || DEFAULT_DATA.interval;
+  const list = Array.isArray(o.items) && o.items.length ? o.items : [{}];
+  o.items = list.slice(0, 12).map(normalizeItem);
+  return o;
 }
 
-/* 面板里每个目的地的介绍：点开时只显示对应那一块 */
-function detailHTML(c, i){
-  const link = String(c.link || "").trim();
-  const hasLink = link !== "" && link !== "#";
-  const linkTxt = String(c.linkText || "").trim();
-  return `<div class="dsc__detail" data-i="${i}" hidden>
-        ${(c.tag || "").trim() ? `<span class="dsc__detail-tag">${esc(c.tag)}</span>` : ""}
-        <h3 class="dsc__detail-title">${esc(c.name)}</h3>
-        ${(c.text || "").trim() ? `<p class="dsc__detail-text">${esc(c.text)}</p>` : ""}
-        ${(hasLink && linkTxt) ? `<a class="dsc__cta" href="${esc(link)}">${esc(linkTxt)}
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h13M13 6l6 6-6 6"/>
-          </svg></a>` : ""}
-      </div>`;
+function loadSaved(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw){
+      const o = JSON.parse(raw);
+      return normalize(o && o.data ? o.data : o);
+    }
+    /* 老版本只有单图单链接，迁过来当第一张 */
+    const old = localStorage.getItem(OLD_KEY);
+    if (old){
+      const o = JSON.parse(old);
+      const d = (o && o.data) ? o.data : o;
+      return normalize({
+        title: d.title, sub: d.sub,
+        titleColor: d.titleColor, subColor: d.subColor,
+        newTab: d.newTab,
+        items: [{ pcImg: d.pcImg, mbImg: d.mbImg, href: d.href, alt: d.alt }]
+      });
+    }
+  }catch(e){}
+  return clone(DEFAULT_DATA);
 }
 
-/* 颜色写成组件的 CSS 变量，导出时一起带走 */
-/* 底色深浅 → 自动配黑字或白字 */
-function isLightColor(hex){
-  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || "").trim());
-  if (!m) return true;
-  const n = parseInt(m[1], 16);
-  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 >= 0.6;
-}
-
-function applyTheme(src){
-  const sec = $("dscSection");
-  const c = src.colors || {};
-  /* 没有这个键（老存档）→ 用默认色；显式留空 → 透明 */
-  const v = (k, def) => (c[k] === undefined ? def : (String(c[k]).trim() || "transparent"));
-  const chipBg = v("chipBg", "#EEF3FA");
-  const chipOnBg = v("chipOnBg", "#0F294D");
-  sec.style.setProperty("--dsc-chip-bg", chipBg);
-  sec.style.setProperty("--dsc-chip-fg", isLightColor(chipBg) ? "#0F294D" : "#FFFFFF");
-  sec.style.setProperty("--dsc-chip-on-bg", chipOnBg);
-  sec.style.setProperty("--dsc-chip-on-fg", isLightColor(chipOnBg) ? "#0F294D" : "#FFFFFF");
-  sec.style.setProperty("--dsc-name", v("name", "#FFFFFF"));
-  sec.style.setProperty("--dsc-heading", v("heading", "#0F294D"));
-  sec.style.setProperty("--dsc-title", v("title", "#0F294D"));
-  sec.style.setProperty("--dsc-text", v("text", "#4A5F7D"));
-  sec.style.setProperty("--dsc-link", v("link", "#287DFA"));
-  sec.style.setProperty("--dsc-line", v("line", "#C9D8EA"));
-  sec.style.setProperty("--dsc-panel", v("panel", "transparent"));
-  /* 选中边框和小三角共用一个颜色，避免两处不一致 */
-  const active = v("active", "#9FC7FF");
-  sec.style.setProperty("--dsc-active", active);
-  sec.style.setProperty("--dsc-arrow", active);
-}
-
-/* 导出时这个函数会被一起复制出去：静态页里点卡片就换面板内容，默认显示第一张。
-   节点都在事件发生时重新查一遍，重绘之后也不会指到旧卡片上 */
-function dscInit(root){
-  var grid = root.querySelector(".dsc__grid");
-  var panel = root.querySelector(".dsc__panel");
-  if (!grid || !panel) return;
-
-  function nodes(){
-    var g = root.querySelector(".dsc__grid") || grid;
-    return {
-      cards: [].slice.call(g.querySelectorAll(".dsc-card")),
-      details: [].slice.call(panel.querySelectorAll(".dsc__detail"))
-    };
+function saveData(d){
+  let ok = false;
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify({ at: Date.now(), data: d })); ok = true; }catch(e){}
+  const el = $("ilSaved");
+  if (el){
+    const now = new Date();
+    el.textContent = ok ? "已保存 " + String(now.getHours()).padStart(2,"0") + ":" + String(now.getMinutes()).padStart(2,"0") : "浏览器没允许保存";
+    el.classList.toggle("bad", !ok);
+    el.classList.add("on");
   }
-  function open(i){
-    var n = nodes();
-    if (!n.details[i]) return;
-    n.cards.forEach(function (b, k) {
-      b.classList.toggle("is-active", k === i);
-      b.setAttribute("aria-pressed", k === i ? "true" : "false");
+}
+
+let DATA = loadSaved();
+let CURRENT_SLIDER = null;
+
+/* ============================================================
+   2. 渲染组件
+   ============================================================ */
+function placeholder(){
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="600"><rect width="1160" height="600" fill="#e6edf7"/><text x="50%" y="50%" fill="#8ea3bd" font-family="Arial" font-size="26" text-anchor="middle" dominant-baseline="middle">1160 × 600 图片</text></svg>`;
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+const ARROW_PREV = `<button type="button" class="il__nav il__nav--prev" aria-label="上一张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>`;
+const ARROW_NEXT = `<button type="button" class="il__nav il__nav--next" aria-label="下一张"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>`;
+
+/* 一张图：PC/手机各一张 <img>，靠 CSS 切换，比 <picture> 更扛后台标签清洗。
+   链接放 data-pc / data-mb，脚本按屏幕宽度决定 href。 */
+function slideHTML(it, d, isClone){
+  const pc = it.pcImg || placeholder();
+  const mb = it.mbImg || "";
+  const href = it.href || "";
+  const mbHref = it.mbHref || href;
+  const imgs = `<img class="il__pc" src="${esc(pc)}" alt="${esc(it.alt)}">` +
+               (mb ? `<img class="il__mb" src="${esc(mb)}" alt="${esc(it.alt)}">` : "");
+  const cls = "il__slide" + (mb ? " il__slide--split" : "");
+  if (isClone){
+    /* 首尾克隆只用来看，不进 Tab 顺序、不可点 */
+    return `<div class="${cls}" data-clone aria-hidden="true">${imgs}</div>`;
+  }
+  const hasLink = !!(href || mbHref);
+  const attrs = ` data-pc="${esc(href)}" data-mb="${esc(mbHref)}"` +
+    (hasLink ? ` href="${esc(href || mbHref)}"` + (d.newTab ? ` target="_blank" rel="noopener"` : "") : "");
+  return `<a class="${cls}"${attrs}>${imgs}</a>`;
+}
+
+function sectionHTML(d){
+  const n = d.items.length;
+  const loop = n > 1;
+  const head = (d.title || d.sub)
+    ? `<div class="il__head">` +
+      (d.title ? `<h3 class="il__title" style="color:${d.titleColor}">${esc(d.title)}</h3>` : "") +
+      (d.sub ? `<p class="il__sub" style="color:${d.subColor}">${esc(d.sub)}</p>` : "") +
+      `</div>`
+    : "";
+
+  let inner = d.items.map((it) => slideHTML(it, d, false)).join("");
+  if (loop){
+    /* 首尾各克隆一张，滑到最后一张再往前是真正的第一张，做到无限循环 */
+    inner = slideHTML(d.items[n - 1], d, true) + inner + slideHTML(d.items[0], d, true);
+  }
+
+  const secs = Math.min(20, Math.max(1, parseFloat(d.interval) || 4));
+  const nav = loop ? ARROW_PREV + ARROW_NEXT : "";
+  const dots = loop
+    ? `<div class="il__dots">` + d.items.map((_, i) =>
+        `<button type="button" class="il__dot${i === 0 ? " is-active" : ""}" aria-label="第 ${i + 1} 张"></button>`
+      ).join("") + `</div>`
+    : "";
+
+  const startAt = loop ? ` style="transform:translateX(-100%)"` : "";
+
+  const wrapBg = str(d.wrapBg);
+  const wrapOpen = wrapBg
+    ? `<div class="il-wrap il-wrap--bg" style="background:${esc(wrapBg)}">`
+    : `<div class="il-wrap">`;
+
+  return `${wrapOpen}<div class="il">
+      ${head}
+      <div class="il__slider" data-autoplay="${d.autoplay ? 1 : 0}" data-interval="${secs}">
+        <div class="il__viewport">
+          <div class="il__track"${startAt}>${inner}</div>
+        </div>
+        ${nav}
+        ${dots}
+      </div>
+    </div></div>`;
+}
+
+/* ============================================================
+   3. 轮播脚本（导出时整个函数会被一起复制出去）
+   ============================================================ */
+function ilSliderInit(root){
+  var vp = root.querySelector(".il__viewport");
+  var track = root.querySelector(".il__track");
+  if (!vp || !track) return;
+  root.__ilTrack = track;   /* 记一下，DOM 被换掉时可以判断要不要重新初始化 */
+
+  var slides = Array.prototype.slice.call(track.children);
+  var reals = slides.filter(function(s){ return !s.hasAttribute("data-clone"); });
+  var n = reals.length;
+  var looping = n > 1;
+  var index = looping ? 1 : 0;
+
+  var dots = Array.prototype.slice.call(root.querySelectorAll(".il__dot"));
+  var prevBtn = root.querySelector(".il__nav--prev");
+  var nextBtn = root.querySelector(".il__nav--next");
+
+  /* 只有明确写了 0 才不自动播；属性被后台清洗掉时也按「自动播」处理 */
+  var auto = root.getAttribute("data-autoplay") !== "0" && n > 1;
+  var every = Math.max(1000, (parseFloat(root.getAttribute("data-interval")) || 4) * 1000);
+
+  /* —— 一张图配 PC / 手机两个链接，按屏幕宽度取一个 —— */
+  var mq = window.matchMedia("(max-width:1023px)");
+  var host = (root.parentNode && root.parentNode.classList && root.parentNode.classList.contains("il"))
+    ? root.parentNode : root;
+
+  function applyHref(){
+    reals.forEach(function(a){
+      var pc = a.getAttribute("data-pc") || "";
+      var mb = a.getAttribute("data-mb") || pc;
+      var href = mq.matches ? mb : pc;
+      if (href) a.setAttribute("href", href);
+      else a.removeAttribute("href");
     });
-    n.details.forEach(function (d, k) { d.hidden = k !== i; });
   }
 
-  grid.addEventListener("click", function (e) {
-    var btn = e.target.closest ? e.target.closest(".dsc-card") : null;
-    if (!btn) return;
-    open(Number(btn.dataset.i));
+  /* 底板宽度跟着图片的真实像素宽度走，最多 1160，不把窄图拉满 */
+  function syncWidth(){
+    var isMb = mq.matches;
+    var best = 0;
+    reals.forEach(function(s){
+      var img = isMb ? (s.querySelector(".il__mb") || s.querySelector(".il__pc")) : s.querySelector(".il__pc");
+      if (img && img.naturalWidth) best = Math.max(best, img.naturalWidth);
+    });
+    if (!best){ host.style.maxWidth = ""; return; }
+    host.style.maxWidth = (Math.min(best, 1160) + (isMb ? 24 : 0)) + "px";
+  }
+
+  /* 图片尺寸一律不干预：宽度 100%，高度按图片自己的比例走（CSS 里就这一条）。
+     这里只负责容器宽度、断点和高度同步，不往图片上写任何尺寸。 */
+  function relayout(){ syncWidth(); syncHeight(); }
+  function onBreak(){ applyHref(); relayout(); }
+
+  applyHref();
+  relayout();
+  if (mq.addEventListener) mq.addEventListener("change", onBreak);
+  else if (mq.addListener) mq.addListener(onBreak);
+
+  /* —— 位置与高度 —— */
+  function realIndex(i){
+    if (!looping) return i;
+    return ((i - 1) % n + n) % n;
+  }
+  function setPos(i, animate){
+    index = i;
+    if (!animate) track.classList.add("is-jump");
+    track.style.transform = "translateX(" + (-index * 100) + "%)";
+    if (!animate){
+      void track.offsetHeight;   /* 强制回流，让这次跳位立刻生效 */
+      track.classList.remove("is-jump");
+    }
+    var cur = realIndex(index);
+    dots.forEach(function(d, k){ d.classList.toggle("is-active", k === cur); });
+  }
+  /* 高度看 index 指向的那张真实图，不看几何位置。
+     手机上动画可能比定时器慢，按「画面正中是哪张」去量会量到还在滑走的上一张，
+     高度一旦定高就不会再改，于是留下一条永远的白底。 */
+  function syncHeight(){
+    if (!looping){ vp.style.height = ""; return; }
+    var pos = index;
+    if (pos === 0) pos = n;                       /* 首克隆 = 最后一张 */
+    else if (pos >= slides.length - 1) pos = 1;   /* 尾克隆 = 第一张 */
+    var s = slides[pos];
+    var h = s ? s.offsetHeight : 0;
+    if (h && Math.abs(vp.offsetHeight - h) > 1) vp.style.height = h + "px";
+  }
+  /* 滑到首尾克隆上以后要无动画跳回真正的那一张。
+     不能只靠 transitionend：页面当时不可见、被框架禁用过渡、或者动画还没跑完，
+     这个事件就不会来，轮播会永远卡在第一张。所以再挂一个定时兜底。 */
+  var normTimer = null, settleTimer = null, animUntil = 0;
+  function normalizeEdge(){
+    if (!looping) return;
+    if (index === 0) setPos(n, false);
+    else if (index >= slides.length - 1) setPos(1, false);
+  }
+  function slideH(i){
+    var s = slides[i];
+    return s ? s.offsetHeight : 0;
+  }
+  function go(i){
+    /* 两张图高度不一样时，切换过程中外框不能先按新图撑开，
+       否则旧图下面会露出一条浅色底（用户看到的「闪一下白」）。
+       做法：先把外框定在两张里较矮的高度，谁也露不出来；等滑到位再变到新图的高度。 */
+    var from = slideH(index);
+    setPos(i, true);
+    var to = slideH(index);
+    var minH = Math.min(from, to);
+    if (looping && minH){
+      vp.classList.add("is-jump");
+      vp.style.height = minH + "px";
+      void vp.offsetHeight;
+      vp.classList.remove("is-jump");
+    }
+    animUntil = Date.now() + 520;
+    clearTimeout(normTimer);
+    clearTimeout(settleTimer);
+    normTimer = setTimeout(function(){ normalizeEdge(); syncHeight(); }, 560);
+    settleTimer = setTimeout(syncHeight, 980);   /* 慢机器上动画可能还没完，事后再校一次 */
+  }
+  /* 连点太快时可能还停在首尾克隆上，先无动画回到真正的那张再走 */
+  function next(){
+    if (!looping) return;
+    if (index >= slides.length - 1) setPos(n, false);
+    go(index + 1);
+  }
+  function prev(){
+    if (!looping) return;
+    if (index <= 0) setPos(1, false);
+    go(index - 1);
+  }
+
+  /* 临时的首尾克隆滑到位后，无动画跳回真正的那一张 */
+  track.addEventListener("transitionend", function(e){
+    if (e.target !== track || e.propertyName !== "transform") return;
+    normalizeEdge();
   });
 
-  open(0);            /* 默认展示第一张 */
+  /* —— 自动轮播 —— */
+  var timer = null;
+  function stop(){
+    if (timer){ clearInterval(timer); timer = null; }
+  }
+  function play(){
+    stop();
+    if (!auto) return;
+    timer = setInterval(function(){
+      if (!root.isConnected){ stop(); return; }   /* 组件被框架换掉了，别再空转 */
+      next();
+    }, every);
+  }
+
+  /* 鼠标在图上「移动」时才暂停，移开继续。
+     不用 mouseenter：光标本来就压在图上时，元素一出现就会触发，
+     轮播会一进页面就停住，看起来像坏了。 */
+  var hoverPaused = false;
+  root.addEventListener("mousemove", function(){
+    if (!hoverPaused){ hoverPaused = true; stop(); }
+  });
+  root.addEventListener("mouseleave", function(){
+    if (hoverPaused){ hoverPaused = false; play(); }
+  });
+
+  /* 切到别的标签页时停掉；页面里组件被删掉后自己摘监听 */
+  function onVis(){
+    if (!root.isConnected){ document.removeEventListener("visibilitychange", onVis); return; }
+    if (document.hidden) stop(); else play();
+  }
+  document.addEventListener("visibilitychange", onVis);
+
+  /* 隐藏的 tab 里初始化时量不到尺寸（宽度为 0），也不能干跑。
+     这里盯着自己的尺寸：从 0 变成有宽度（切到这个 tab）时补量宽高、重新开始计时；
+     再次被藏起来就停掉。 */
+  var visObs = null;
+  if (window.ResizeObserver){
+    var wasVisible = null, lastW = -1;
+    visObs = new ResizeObserver(function(){
+      var w = root.getBoundingClientRect().width;
+      /* 宽度变了（页面布局变化、侧栏收起等）就按新宽度重算图片高度，保持原比例 */
+      if (w > 0 && Math.abs(w - lastW) > 1){
+        lastW = w;
+        relayout();
+      }
+      var vis = w > 0;
+      if (vis === wasVisible) return;
+      wasVisible = vis;
+      if (vis){
+        relayout();
+        if (!hoverPaused && !document.hidden) play();
+      } else {
+        stop();
+      }
+    });
+    visObs.observe(root);
+  }
+
+  if (prevBtn) prevBtn.addEventListener("click", function(e){ e.preventDefault(); stop(); prev(); play(); });
+  if (nextBtn) nextBtn.addEventListener("click", function(e){ e.preventDefault(); stop(); next(); play(); });
+
+  dots.forEach(function(dot, i){
+    dot.addEventListener("click", function(e){
+      e.preventDefault();
+      stop();
+      go(looping ? i + 1 : i);
+      play();
+    });
+  });
+
+  /* —— 手机左右滑 —— */
+  var sx = null, sy = null, moved = false, swipeAt = 0;
+  vp.addEventListener("touchstart", function(e){
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX;
+    sy = e.touches[0].clientY;
+    moved = false;
+    stop();
+  }, { passive: true });
+  vp.addEventListener("touchmove", function(e){
+    if (sx === null || !e.touches.length) return;
+    var dx = e.touches[0].clientX - sx;
+    var dy = e.touches[0].clientY - sy;
+    if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) moved = true;
+  }, { passive: true });
+  vp.addEventListener("touchend", function(e){
+    if (sx === null) return;
+    var dx = e.changedTouches[0].clientX - sx;
+    var dy = e.changedTouches[0].clientY - sy;
+    sx = null;
+    if (Math.abs(dx) > 34 && Math.abs(dx) > Math.abs(dy)){
+      swipeAt = Date.now();
+      if (dx < 0) next(); else prev();
+    }
+    play();
+  }, { passive: true });
+  /* 刚滑完手指离开时会补一次 click，拦掉，免得误跳链接 */
+  track.addEventListener("click", function(e){
+    if (moved && Date.now() - swipeAt < 400){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    moved = false;
+  }, true);
+
+  /* 常驻自愈：静止状态下定期校一次高度。
+     竖屏手机、慢机器、图片晚加载各种情况都可能导致某次量偏，
+     没有这一步那个偏差会一直留在页面上（就是那块白底）。 */
+  var healTimer = setInterval(function(){
+    if (!root.isConnected){ clearInterval(healTimer); return; }
+    if (document.hidden) return;
+    if (Date.now() < animUntil) return;   /* 正在滑动就先别动 */
+    syncHeight();
+  }, 700);
+
+  /* 图片的真实宽度/高度都要等加载完才知道，加载后重新量一次 */
+  function onImgLoad(){ relayout(); }
+  function onResize(){ relayout(); }
+  Array.prototype.forEach.call(root.querySelectorAll("img"), function(img){
+    if (!img.complete) img.addEventListener("load", onImgLoad);
+  });
+  window.addEventListener("resize", onResize);
+  setTimeout(relayout, 300);
+
+  /* 不能一直循环：只有「不是第一张的克隆」才允许停在克隆上 */
+  setPos(index, false);
+
+  root.__ilDestroy = function(){
+    stop();
+    clearInterval(healTimer);
+    clearTimeout(normTimer);
+    clearTimeout(settleTimer);
+    if (visObs) visObs.disconnect();
+    window.removeEventListener("resize", onResize);
+    if (mq.removeEventListener) mq.removeEventListener("change", onBreak);
+    else if (mq.removeListener) mq.removeListener(onBreak);
+  };
+  play();
 }
 
+/* ============================================================
+   4. 预览
+   ============================================================ */
 function render(){
-  const cards = SECTION.cards || [];
-  applyTheme(SECTION);
-  const sec = $("dscSection");
-  sec.dataset.align = (SECTION.align === "center" || SECTION.align === "right") ? SECTION.align : "left";
-  sec.dataset.btnpos = SECTION.btnTextPos === "bottom" ? "bottom" : "center";
-  $("dscTitle").textContent = SECTION.title || "";
-  $("dscSub").textContent = SECTION.subtitle || "";
-  $("dscHead").hidden = !((SECTION.title || "") + (SECTION.subtitle || "")).trim();
-
-  /* 换掉网格节点本身：旧的点击事件随之失效，不会越积越多 */
-  const oldGrid = $("dscGrid");
-  const grid = document.createElement("div");
-  grid.className = "dsc__grid";
-  grid.id = "dscGrid";
-  /* 不足 6 张就按张数排，让整行撑满 1160；超过 6 张仍是 6 列换行 */
-  grid.dataset.cols = String(Math.max(1, Math.min(6, cards.length)));
-  /* 整组都没图片时切换成小胶囊按钮（高度贴文字、宽度随文字） */
-  grid.dataset.mode = (cards.length && !cards.some((c) => String(c.image || "").trim())) ? "chips" : "tiles";
-  grid.innerHTML = cards.map(cardHTML).join("");
-  oldGrid.replaceWith(grid);
-
-  const panel = $("dscPanel");
-  panel.querySelectorAll(".dsc__detail").forEach((n) => n.remove());
-  panel.insertAdjacentHTML("beforeend", cards.map(detailHTML).join(""));
-  panel.hidden = cards.length === 0;
-
-  dscInit(sec);
+  if (CURRENT_SLIDER && CURRENT_SLIDER.__ilDestroy){
+    try{ CURRENT_SLIDER.__ilDestroy(); }catch(e){}
+  }
+  $("ilSection").innerHTML = sectionHTML(DATA);
+  CURRENT_SLIDER = $("ilSection").querySelector(".il__slider");
+  if (CURRENT_SLIDER) ilSliderInit(CURRENT_SLIDER);
 }
 
 render();
 
 /* ============================================================
-   3. 编辑器 / 导出（一般不用改）
+   5. 编辑器
    ============================================================ */
 function toast(msg){
-  const t = $("dscToast");
+  const t = $("ilToast");
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(toast._t);
   toast._t = setTimeout(() => t.classList.remove("show"), 1800);
 }
 
-function field(label, key, value, placeholder){
-  return `<label class="sbg-field"><span>${label}</span>
-    <input data-f="${key}" value="${esc(value)}" placeholder="${esc(placeholder || "")}">
-  </label>`;
-}
-
-/* 色号处理：A12132 / #A12132 / #a12 都认，统一存成 #A12132 */
-function readHex(str){
-  const s = String(str || "").trim().replace(/^#/, "").replace(/\s/g, "");
-  if (/^[0-9a-fA-F]{3}$/.test(s)) return s.split("").map((c) => c + c).join("").toUpperCase();
-  if (/^[0-9a-fA-F]{6}$/.test(s)) return s.toUpperCase();
-  return "";
-}
-
-function colorField(label, keyAttr, value, allowEmpty, hint){
-  const hex = readHex(value);
-  return `<div class="sbg-field">
-    <span>${label}</span>
-    <div class="sbg-color">
-      <input type="color" class="sbg-swatch" value="${hex ? "#" + hex.toLowerCase() : "#ffffff"}">
-      <input type="text" class="sbg-hex" ${keyAttr} value="${hex}" maxlength="7" spellcheck="false"
-             placeholder="${allowEmpty ? "留空 = 透明" : "如 A12132"}">
+function itemFormHTML(it, i){
+  return `<div class="sbg-item" data-i="${i}">
+    <div class="sbg-item__bar">
+      <span class="sbg-item__no">第 ${i + 1} 张</span>
+      <span class="spacer"></span>
+      <button type="button" class="sbg-mini" data-act="up" title="上移">↑</button>
+      <button type="button" class="sbg-mini" data-act="down" title="下移">↓</button>
+      <button type="button" class="sbg-mini danger" data-act="del" title="删除">✕</button>
     </div>
-    ${hint ? `<div class="sbg-hint">${hint}</div>` : ""}
-  </div>`;
-}
-
-function cardItemHTML(c, i, n){
-  return `<div class="sbg-carditem" data-i="${i}">
-    <div class="sbg-carditem__head">
-      <b>卡片 ${i + 1}</b>
-      <div class="tools">
-        <button type="button" data-act="up" ${i === 0 ? "disabled" : ""}>↑</button>
-        <button type="button" data-act="down" ${i === n - 1 ? "disabled" : ""}>↓</button>
-        <button type="button" data-act="del" class="danger">删除</button>
+    <div class="sbg-item__body">
+      <div class="sbg-row">
+        <label class="sbg-field"><span>PC 图（按原图宽度，最多 1160）</span>
+          <input data-i="${i}" data-k="pcImg" value="${esc(it.pcImg)}" placeholder="https://... 原图多宽就显示多宽">
+        </label>
+        <label class="sbg-field"><span>手机图（750 宽，可留空）</span>
+          <input data-i="${i}" data-k="mbImg" value="${esc(it.mbImg)}" placeholder="留空 = 手机也用 PC 图">
+        </label>
       </div>
+      <div class="sbg-row">
+        <label class="sbg-field"><span>PC 链接</span>
+          <input data-i="${i}" data-k="href" value="${esc(it.href)}" placeholder="留空 = 这张不可点">
+        </label>
+        <label class="sbg-field"><span>手机链接（可留空）</span>
+          <input data-i="${i}" data-k="mbHref" value="${esc(it.mbHref)}" placeholder="留空 = 用 PC 链接">
+        </label>
+      </div>
+      <label class="sbg-field"><span>图片说明 alt</span>
+        <input data-i="${i}" data-k="alt" value="${esc(it.alt)}" placeholder="可留空，填活动名更友好">
+      </label>
     </div>
-
-    ${field("标签 tag", "tag", c.tag, "如 Heilongjiang；留空则隐藏")}
-
-    ${field("标题 title", "name", c.name, "如 Harbin City")}
-
-    ${field("图片 image", "image", c.image, "图片 URL")}
-
-    <div class="sbg-field">
-      <span class="sbg-field__head">介绍 text（点开后显示在下方）
-        <button type="button" class="sbg-clear" data-clear="text" title="清空这段内容">✕ 清空</button>
-      </span>
-      <textarea data-f="text" rows="4" placeholder="这个目的地的介绍">${esc(c.text)}</textarea>
-    </div>
-
-    ${field("链接文案 linkText", "linkText", c.linkText, "如 See packages")}
-
-    ${field("跳转链接 link", "link", c.link, "填 URL；留空则不显示按钮")}
   </div>`;
-}
-
-function buildCards(){
-  const box = $("dscCards");
-  if (!box) return;
-  box.innerHTML = DRAFT.cards.map((c, i) => cardItemHTML(c, i, DRAFT.cards.length)).join("");
 }
 
 function buildForm(){
-  const f = $("dscForm");
-  const c = DRAFT.colors;
-  f.innerHTML = `
-    <label class="sbg-field"><span>大标题 title</span>
-      <input data-k="title" value="${esc(DRAFT.title)}" placeholder="区块标题；留空则不显示">
+  const d = DATA;
+  $("ilForm").innerHTML = `
+    <div class="sbg-group">文字</div>
+    <label class="sbg-field"><span>标题（可留空）</span>
+      <input data-k="title" value="${esc(d.title)}" placeholder="留空则不显示标题">
     </label>
-    <label class="sbg-field"><span>副标题 subtitle</span>
-      <input data-k="subtitle" value="${esc(DRAFT.subtitle)}" placeholder="可留空">
+    <label class="sbg-field"><span>副标题（可留空）</span>
+      <input data-k="sub" value="${esc(d.sub)}" placeholder="留空则不显示副标题">
     </label>
-    <label class="sbg-field"><span>面板文字对齐</span>
-      <select data-k="align">
-        <option value="left"${DRAFT.align === "left" ? " selected" : ""}>左对齐</option>
-        <option value="center"${DRAFT.align === "center" ? " selected" : ""}>居中</option>
-        <option value="right"${DRAFT.align === "right" ? " selected" : ""}>右对齐</option>
-      </select>
-    </label>
-    <label class="sbg-field"><span>无图卡片的文字位置（没填图片时显示成按钮）</span>
-      <select data-k="btnTextPos">
-        <option value="center"${DRAFT.btnTextPos === "center" ? " selected" : ""}>居中</option>
-        <option value="bottom"${DRAFT.btnTextPos === "bottom" ? " selected" : ""}>贴底（左下）</option>
-      </select>
-    </label>
-    <div class="sbg-group">整体 + TAB 颜色</div>
-    <div class="sbg-row sbg-row--5">
-      ${colorField("页面标题色", 'data-c="heading"', c.heading === undefined ? "#0F294D" : c.heading, true)}
-      ${colorField("TAB 标题色", 'data-c="name"', c.name, true)}
-      ${colorField("主 TAB 底色（选中）", 'data-c="chipOnBg"', c.chipOnBg, true)}
-      ${colorField("副 TAB 底色", 'data-c="chipBg"', c.chipBg, true)}
-      ${colorField("带图主 TAB 底色（选中）", 'data-c="active"', c.active, true)}
+    <div class="sbg-colors">
+      <label class="sbg-field"><span>标题颜色</span>
+        <input type="color" data-k="titleColor" value="${d.titleColor}">
+      </label>
+      <label class="sbg-field"><span>副标题颜色</span>
+        <input type="color" data-k="subColor" value="${d.subColor}">
+      </label>
+      <div class="sbg-field">
+        <span>容器底色（留空 = 透明）</span>
+        <div class="sbg-color2">
+          <input type="color" id="ilWrapBgSw" value="${d.wrapBg || '#ffffff'}" aria-label="容器底色">
+          <input type="text" id="ilWrapBgHex" value="${esc(d.wrapBg || '')}" maxlength="7" spellcheck="false" placeholder="留空 = 透明">
+        </div>
+      </div>
     </div>
+    <div class="sbg-hint" style="margin:-6px 0 12px">容器底色透明时保持原样；填了颜色后桌面宽 1160、圆角 16、上 30 / 左右 16 / 下 16（手机：圆角 12、上 20 / 左右 12 / 下 12）</div>
 
-    <div class="sbg-group">面板颜色</div>
-    <div class="sbg-row sbg-row--5">
-      ${colorField("面板标题色", 'data-c="title"', c.title, true)}
-      ${colorField("面板主文字色", 'data-c="text"', c.text, true)}
-      ${colorField("链接色", 'data-c="link"', c.link, true)}
-      ${colorField("面板描边色", 'data-c="line"', c.line, true)}
-      ${colorField("面板底色", 'data-c="panel"', c.panel, true)}
-    </div>
-    <div id="dscCards"></div>
-    <button class="sbg-add" type="button" id="dscAdd">＋ 添加一张卡片</button>
+    <div class="sbg-group">图片 · 共 ${d.items.length} 张（从上到下就是滑动顺序）</div>
+    ${d.items.map(itemFormHTML).join("")}
+    <button type="button" class="sbg-add" data-act="add">＋ 再加一张图</button>
+
+    <details class="sbg-batch">
+      <summary>批量粘贴图片</summary>
+      <div class="sbg-batch__body">
+        <textarea id="ilBatch" rows="5" placeholder="每行一张：PC图 | 手机图 | PC链接 | 手机链接&#10;后面的列可以省略，用 | 或 Tab 隔开"></textarea>
+        <div class="sbg-hint">会替换上面所有图片，建议先复制一份备着</div>
+        <button type="button" class="sbg-add" data-act="batch">用这些行替换图片</button>
+      </div>
+    </details>
+
+    <div class="sbg-group">轮播</div>
+    <label class="sbg-check"><input type="checkbox" data-k="autoplay"${d.autoplay ? " checked" : ""}> 自动轮播（鼠标移上去暂停）</label>
+    <label class="sbg-field"><span>间隔秒数</span>
+      <input type="number" min="1" max="20" step="0.5" data-k="interval" value="${esc(d.interval)}">
+    </label>
+    <label class="sbg-check"><input type="checkbox" data-k="newTab"${d.newTab ? " checked" : ""}> 新窗口打开</label>
   `;
-  buildCards();
 }
 
 function openEditor(){
-  DRAFT = clone(SECTION);
   buildForm();
-  $("dscEditor").hidden = false;
-  $("dscForm").scrollTop = 0;
+  $("ilEditor").hidden = false;
+  $("ilForm").scrollTop = 0;
 }
 function closeEditor(){
-  if (DRAFT) {
-    SECTION = clone(DRAFT);
-    saveData(SECTION);
-    render();
-  }
-  $("dscEditor").hidden = true;
+  saveData(DATA);
+  render();
+  $("ilEditor").hidden = true;
 }
 
-$("dscEditBtn").addEventListener("click", openEditor);
-$("dscCloseEd").addEventListener("click", closeEditor);
-$("dscEditor").addEventListener("click", (e) => {
-  if (e.target === $("dscEditor")) closeEditor();
-});
+$("ilEditBtn").addEventListener("click", openEditor);
+$("ilCloseEd").addEventListener("click", closeEditor);
+$("ilEditor").addEventListener("click", (e) => { if (e.target === $("ilEditor")) closeEditor(); });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !$("dscEditor").hidden) closeEditor();
+  if (e.key === "Escape" && !$("ilEditor").hidden) closeEditor();
 });
 
-/* 颜色控件：把色号写回数据 */
-function writeColor(el, hex){
-  if (!el) return;
-  if (el.dataset.k) {
-    DRAFT[el.dataset.k] = hex ? "#" + hex : "";
-  } else if (el.dataset.c) {
-    DRAFT.colors[el.dataset.c] = hex ? "#" + hex : "";
-    applyTheme(DRAFT);
-  } else if (el.dataset.f) {
-    const item = el.closest(".sbg-carditem");
-    if (item) DRAFT.cards[Number(item.dataset.i)][el.dataset.f] = hex ? "#" + hex : "";
-  }
-  queueSave();
-}
-
-$("dscForm").addEventListener("input", (e) => {
+/* 文字类输入：每敲一下更新数据 + 预览，但不重建表单（不然焦点会丢） */
+$("ilForm").addEventListener("input", (e) => {
   const t = e.target;
 
-  if (t.classList.contains("sbg-swatch")) {
-    const hex = readHex(t.value);
-    const txt = t.parentElement.querySelector(".sbg-hex");
-    if (txt) txt.value = hex;
-    writeColor(txt, hex);
-    return;
-  }
-
-  if (t.classList.contains("sbg-hex")) {
-    const hex = readHex(t.value);
-    if (hex) {
-      const sw = t.parentElement.querySelector(".sbg-swatch");
-      if (sw) sw.value = "#" + hex.toLowerCase();
-      writeColor(t, hex);
-    } else if (!t.value.trim()) {
-      writeColor(t, "");
+  /* 外层底色：色块和色号两个输入互相同步；色号留空 = 透明 */
+  if (t.id === "ilWrapBgSw" || t.id === "ilWrapBgHex"){
+    let hex;
+    if (t.id === "ilWrapBgSw"){
+      hex = t.value;                                  /* 取色器永远给 #rrggbb */
+    } else {
+      const raw = t.value.trim();
+      if (!raw) hex = "";
+      else if (/^#[0-9a-f]{6}$/i.test(raw)) hex = raw.toLowerCase();
+      else return;                                    /* 没输完 / 格式不对先不动 */
     }
+    DATA.wrapBg = hex;
+    const sw = $("ilWrapBgSw"), tx = $("ilWrapBgHex");
+    if (sw && hex) sw.value = hex;
+    if (tx && tx.value.trim().toLowerCase() !== hex) tx.value = hex;
+    saveData(DATA);
+    render();
     return;
   }
 
-  if (t.dataset.k) {
-    DRAFT[t.dataset.k] = t.value;
-    /* 对齐 / 按钮文字位置切换要立刻在预览里生效 */
-    if (t.dataset.k === "align") $("dscSection").dataset.align = t.value;
-    if (t.dataset.k === "btnTextPos") $("dscSection").dataset.btnpos = t.value;
-    queueSave();
-    return;
+  const k = t.dataset.k;
+  if (!k) return;
+  if (t.dataset.i != null && t.dataset.i !== ""){
+    DATA.items[+t.dataset.i][k] = t.value;
+  } else if (k === "newTab" || k === "autoplay"){
+    DATA[k] = t.checked;
+  } else {
+    DATA[k] = t.value;
   }
-
-  if (!t.dataset.f) return;
-  const item = t.closest(".sbg-carditem");
-  if (!item) return;
-  DRAFT.cards[Number(item.dataset.i)][t.dataset.f] = t.value;
-  queueSave();
+  saveData(DATA);
+  render();
 });
 
-$("dscForm").addEventListener("blur", (e) => {
-  const t = e.target;
-  if (!t.classList || !t.classList.contains("sbg-hex")) return;
-  const hex = readHex(t.value);
-  t.value = hex;
-  if (hex) {
-    const sw = t.parentElement.querySelector(".sbg-swatch");
-    if (sw) sw.value = "#" + hex.toLowerCase();
-  }
+/* 色号输入框失焦时，没输完的恢复成当前生效的值 */
+$("ilForm").addEventListener("blur", (e) => {
+  if (e.target.id === "ilWrapBgHex") e.target.value = DATA.wrapBg || "";
 }, true);
 
-$("dscForm").addEventListener("click", (e) => {
-  const addBtn = e.target.closest("#dscAdd");
-  if (addBtn) {
-    DRAFT.cards.push({ tag: "", name: "New destination", image: "", text: "", link: "", linkText: "More about" });
-    buildCards();
-    queueSave();
-    $("dscForm").scrollTop = $("dscForm").scrollHeight;
-    return;
-  }
-
-  const clearBtn = e.target.closest("button[data-clear]");
-  if (clearBtn) {
-    const item = clearBtn.closest(".sbg-carditem");
-    const ci = Number(item.dataset.i);
-    const key = clearBtn.dataset.clear;
-    DRAFT.cards[ci][key] = "";
-    const box = item.querySelector('[data-f="' + key + '"]');
-    if (box) box.value = "";
-    queueSave();
-    return;
-  }
-
-  const btn = e.target.closest("button[data-act]");
+/* 增删、排序、批量导入：要重建表单 */
+$("ilForm").addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-act]");
   if (!btn) return;
-  const item = btn.closest(".sbg-carditem");
-  const i = Number(item.dataset.i);
+  const act = btn.dataset.act;
+  const card = btn.closest(".sbg-item");
+  const i = card ? +card.dataset.i : -1;
+  const scroll = $("ilForm").scrollTop;
 
-  if (btn.dataset.act === "del") {
-    DRAFT.cards.splice(i, 1);
-  } else if (btn.dataset.act === "up" && i > 0) {
-    [DRAFT.cards[i - 1], DRAFT.cards[i]] = [DRAFT.cards[i], DRAFT.cards[i - 1]];
-  } else if (btn.dataset.act === "down" && i < DRAFT.cards.length - 1) {
-    [DRAFT.cards[i + 1], DRAFT.cards[i]] = [DRAFT.cards[i], DRAFT.cards[i + 1]];
+  if (act === "add"){
+    if (DATA.items.length >= 12){ toast("最多 12 张"); return; }
+    DATA.items.push(normalizeItem({}));
+  } else if (act === "del"){
+    if (DATA.items.length <= 1){ toast("至少留一张"); return; }
+    DATA.items.splice(i, 1);
+  } else if (act === "up"){
+    if (i <= 0) return;
+    const t = DATA.items[i - 1];
+    DATA.items[i - 1] = DATA.items[i];
+    DATA.items[i] = t;
+  } else if (act === "down"){
+    if (i < 0 || i >= DATA.items.length - 1) return;
+    const t = DATA.items[i + 1];
+    DATA.items[i + 1] = DATA.items[i];
+    DATA.items[i] = t;
+  } else if (act === "batch"){
+    const raw = ($("ilBatch") || {}).value || "";
+    const rows = raw.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+    if (!rows.length){ toast("还没有内容"); return; }
+    const items = rows.slice(0, 12).map((line) => {
+      const p = line.split(/\t|\s*\|\s*/).map((s) => s.trim());
+      return normalizeItem({ pcImg: p[0], mbImg: p[1], href: p[2], mbHref: p[3], alt: p[4] });
+    });
+    DATA.items = items;
+    toast("已导入 " + items.length + " 张");
+  } else {
+    return;
   }
-  buildCards();
-  queueSave();
+
+  saveData(DATA);
+  render();
+  buildForm();
+  $("ilForm").scrollTop = scroll;
 });
 
-$("dscApply").addEventListener("click", () => {
-  SECTION = clone(DRAFT);
-  saveData(SECTION);
+$("ilApply").addEventListener("click", () => {
+  saveData(DATA);
   render();
-  $("dscEditor").hidden = true;
+  $("ilEditor").hidden = true;
   toast("已保存");
 });
 
-$("dscReset").addEventListener("click", () => {
-  DRAFT = clone(DEFAULT_SECTION);
-  SECTION = clone(DEFAULT_SECTION);
-  clearLocal();
+$("ilReset").addEventListener("click", () => {
+  DATA = clone(DEFAULT_DATA);
+  try{ localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_KEY); }catch(e){}
   render();
   buildForm();
-  toast("已恢复默认内容");
+  toast("已恢复默认");
 });
 
-/* —— 清空全部内容（保留卡片数量和颜色设置） —— */
-$("dscClearAll").addEventListener("click", () => {
-  const n = DRAFT.cards.length;
-  if (!confirm("清空所有卡片的内容（标题、标签、图片、介绍、链接）？颜色设置会保留。")) return;
-  DRAFT.title = "";
-  DRAFT.subtitle = "";
-  DRAFT.cards = Array.from({ length: n }, () => ({
-    tag: "", name: "", image: "", text: "", link: "", linkText: ""
-  }));
+/* 清空全部内容：文字、图片、链接都清掉，颜色和轮播设置保留 */
+$("ilClearAll").addEventListener("click", () => {
+  if (!confirm("清空所有内容（标题、副标题、图片、链接）？颜色和轮播设置会保留。")) return;
+  DATA.title = "";
+  DATA.sub = "";
+  DATA.items = [normalizeItem({})];
+  saveData(DATA);
+  render();
   buildForm();
-  queueSave();
   toast("内容已清空");
 });
 
-/* —— 导出静态 HTML —— */
-$("dscCopy").addEventListener("click", async () => {
-  SECTION = clone(DRAFT);
-  saveData(SECTION);
-  render();
-
-  const style = $("dsc-component-style").textContent;
-  const html = "<!-- Destination tiles -->\n<style>\n" + style.trim() + "\n</style>\n\n" +
-               $("dscSection").outerHTML + "\n\n" +
-               "<script>\n" + dscInit.toString() + "\n" +
-               "document.querySelectorAll('.dsc').forEach(dscInit);\n</" + "script>";
-
-  try {
-    await navigator.clipboard.writeText(html);
-    toast("静态 HTML 已复制");
-  } catch (err) {
+/* ============================================================
+   6. 复制
+   ============================================================ */
+function copyText(text, okMsg){
+  function done(){
+    toast(okMsg);
+  }
+  function fallback(){
     const ta = document.createElement("textarea");
-    ta.value = html;
+    ta.value = text;
     ta.style.position = "fixed";
     ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
-    document.execCommand("copy");
+    try{ document.execCommand("copy"); }catch(e){}
     document.body.removeChild(ta);
-    toast("静态 HTML 已复制");
+    done();
   }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else {
+    fallback();
+  }
+}
+
+/* 静态 HTML：样式 + 结构 + 轮播脚本，直接贴投放后台的自定义 HTML */
+$("ilCopy").addEventListener("click", () => {
+  saveData(DATA);
+  render();
+
+  const style = $("il-component-style").textContent;
+  /* 页面框架可能在脚本之后才把这段 HTML 插进 DOM，或者插完又重渲染一次，
+     所以重复 mount：已经初始化过的（带 __ilDestroy）跳过，新出现的补上 */
+  const mount = [
+    "(function(){",
+    "  function mount(){",
+    "    Array.prototype.slice.call(document.querySelectorAll('.il__slider')).forEach(function(el){",
+    "      var track = el.querySelector('.il__track');",
+    "      if (el.__ilDestroy && el.__ilTrack === track) return;  /* 已经挂过且没被换掉 */",
+    "      try{",
+    "        if (el.__ilDestroy) el.__ilDestroy();",
+    "        ilSliderInit(el);",
+    "      }catch(e){}",
+    "    });",
+    "  }",
+    "  mount();",
+    "  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);",
+    "  window.addEventListener('load', mount);",
+    "  setTimeout(mount, 500);",
+    "  setTimeout(mount, 1500);",
+    "  /* 长期盯着：tab 切过去才插进来的内容、或者框架重渲染出来的新节点，都能补挂上 */",
+    "  var busy = false;",
+    "  function schedule(){",
+    "    if (busy) return;",
+    "    busy = true;",
+    "    setTimeout(function(){ busy = false; mount(); }, 250);",
+    "  }",
+    "  if (window.MutationObserver){",
+    "    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true });",
+    "  }",
+    "  document.addEventListener('click', schedule, true);",
+    "  window.addEventListener('hashchange', schedule);",
+    "})();"
+  ].join("\n");
+
+  const html = "<!-- Image slider with links -->\n" +
+               "<style>\n" + style.trim() + "\n</style>\n\n" +
+               $("ilSection").innerHTML.trim() + "\n\n" +
+               "<script>\n" + ilSliderInit.toString() + "\n" + mount + "\n</" + "script>";
+
+  copyText(html, "静态 HTML 已复制");
+});
+
+/* 图片 JSON：对应投放后台 photos-text 的 imageItemsInfo */
+$("ilJson").addEventListener("click", () => {
+  const arr = DATA.items.map((it) => ({
+    id: it.id,
+    imageOnline: it.pcImg,
+    imageMobile: it.mbImg,
+    deepLinkOnline: it.href,
+    deepLinkMobile: it.mbHref || it.href
+  }));
+  copyText(JSON.stringify(arr, null, 2), "图片 JSON 已复制");
 });
 </script>
 </body>
